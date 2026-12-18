@@ -10,8 +10,6 @@ collect_steps_results.py — run_eval.py --steps S 로그를 모아 표 4용 CSV
 Usage (서버):
   cd ~/hayeon/ich_cf_clean
   python collect_steps_results.py
-로컬로 가져오기 (로컬 PowerShell):
-  scp neumous-lab@100.73.97.101:/home/neumous-lab/hayeon/ich_cf_clean/results_steps.csv "C:\\Users\\user\\Desktop\\MIGT\\01. sparse ct project\\논문작성\\figures\\paper_figs\\results_steps.csv"
 """
 import argparse
 import csv

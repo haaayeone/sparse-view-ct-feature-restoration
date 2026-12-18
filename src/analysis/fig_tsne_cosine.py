@@ -16,9 +16,7 @@ fig_tsne_cosine.py — 원고 §4.3 / Fig. 5: 임베딩 정렬.
 Usage (서버):
   cd ~/hayeon/ich_cf_clean
   python analysis/fig_tsne_cosine.py --train_config configs/medsiglip_after/train_medsiglip_after_nv6.yaml \
-      --n_tsne 1000 --out_dir /home/neumous-lab/hayeon/ich_cf_clean/plots/paper_figs/tsne
-결과 가져오기 (로컬 PowerShell):
-  scp -r neumous-lab@100.73.97.101:/home/neumous-lab/hayeon/ich_cf_clean/plots/paper_figs/tsne "C:\\Users\\user\\Desktop\\MIGT\\01. sparse ct project\\논문작성\\figures\\paper_figs"
+      --n_tsne 1000 --out_dir plots/paper_figs/tsne
 """
 import argparse
 import csv

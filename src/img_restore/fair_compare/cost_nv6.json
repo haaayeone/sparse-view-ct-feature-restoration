@@ -1,0 +1,86 @@
+{
+ "gpu": "NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition",
+ "views": 6,
+ "precision": "fp32",
+ "gpu_shared_with": [],
+ "params_M": {
+  "unet": 111.306945,
+  "g": 15.227008,
+  "encoder": 428.56544
+ },
+ "routes": {
+  "baseline": {
+   "latency_ms_bs1": 37.42748832702637,
+   "ms_per_slice_bs64": 30.89133358001709,
+   "peak_mem_MB_bs1": 2638.43310546875,
+   "peak_mem_MB_bs64": 6035.26123046875
+  },
+  "unet": {
+   "latency_ms_bs1": 42.73851203918457,
+   "ms_per_slice_bs64": 34.460506439208984,
+   "peak_mem_MB_bs1": 2710.21484375,
+   "peak_mem_MB_bs64": 10647.40234375
+  },
+  "g": {
+   "latency_ms_bs1": 39.46227264404297,
+   "ms_per_slice_bs64": 31.249744415283203,
+   "peak_mem_MB_bs1": 2638.43310546875,
+   "peak_mem_MB_bs64": 6035.26123046875
+  },
+  "hybrid": {
+   "latency_ms_bs1": 43.26580810546875,
+   "ms_per_slice_bs64": 34.41659736633301,
+   "peak_mem_MB_bs1": 2710.21484375,
+   "peak_mem_MB_bs64": 10647.40234375
+  }
+ },
+ "gflops_per_slice": {
+  "encoder": 979.18488576,
+  "unet": 185.908330496,
+  "g": 0.030408704
+ },
+ "tv_cpu_ms_per_slice": 47.85316763445735,
+ "tv_weight": 10.0,
+ "training": {
+  "unet_pixel": {
+   "s_per_step": 0.15600691959261895,
+   "batch": 32,
+   "steps_per_epoch": 3244,
+   "epochs": 50,
+   "h_per_epoch": 0.14057956865512664,
+   "h_total": 7.028978432756332,
+   "peak_mem_MB": 9377.63818359375
+  },
+  "unet_feature": {
+   "s_per_step": 0.3580923565197736,
+   "batch": 16,
+   "steps_per_epoch": 6488,
+   "epochs": 10,
+   "h_per_epoch": 0.6453620025278586,
+   "h_total": 6.453620025278586,
+   "peak_mem_MB": 19050.18115234375
+  },
+  "g_full": {
+   "s_per_step": 0.002273980528116226,
+   "batch": 256,
+   "steps_per_epoch": 2056,
+   "epochs": 200,
+   "h_per_epoch": 0.0012986955460574893,
+   "h_total": 0.25973910921149784,
+   "peak_mem_MB": 4611.99755859375
+  },
+  "g_matched": {
+   "s_per_step": 0.002386699942871928,
+   "batch": 256,
+   "steps_per_epoch": 405,
+   "epochs": 200,
+   "h_per_epoch": 0.0002685037435730919,
+   "h_total": 0.05370074871461838,
+   "peak_mem_MB": 4611.99755859375
+  }
+ },
+ "embedding_extraction_h": {
+  "g_full_pairs": 9.03538899696721,
+  "g_matched_pairs": 1.7815375312635633
+ }
+}

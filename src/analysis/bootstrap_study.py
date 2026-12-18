@@ -22,8 +22,6 @@ Usage (서버):
   cd ~/hayeon/ich_cf_clean
   python analysis/bootstrap_study.py --pred_dir preds --B 2000 --out_dir .
   python analysis/bootstrap_study.py --pred_dir preds --B 200          # 빠른 동작 확인
-결과 가져오기 (로컬 PowerShell):
-  scp neumous-lab@100.73.97.101:/home/neumous-lab/hayeon/ich_cf_clean/bootstrap_*.csv "C:\\Users\\user\\Desktop\\MIGT\\01. sparse ct project\\result"
 """
 import argparse
 import csv

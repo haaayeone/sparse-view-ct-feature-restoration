@@ -25,8 +25,18 @@ src/
   configs/             per-encoder, per-projection-count YAML
   analysis/            bootstrap, figures
   experiments/
-    probe_variants/          probe refit comparison (Table 6)
+    probe_variants/          probe refit comparison (Table 5)
     unconditioned_diffusion/ conditioning-free variant (Table 4)
+  img_restore/         image-domain comparison (Tables 7 and 8, Figs. S2 and S3)
+    unet.py, train_unet.py     post-processing U-Net, pixel or embedding loss
+    make_pairs.py              sparse-view / 360-view FBP image pairs
+    diff_encoder.py            differentiable preprocessing for the embedding loss
+    tv_tune.py                 weight selection for TV post-processing
+    extract_unet_features.py   restored image -> frozen encoder -> embedding
+    make_unet_preds.py         fixed-probe predictions for the restored embeddings
+    show_restored.py           restored-image previews with PSNR and SSIM
+    fair_compare/              matched-data g, hybrid, paired bootstrap, cost, example figure
+    curves/                    training and validation loss of the U-Nets (Fig. S2)
   train_diffusion.py   restorer + probe training
   compare_restorers.py restorer comparison under one recipe
   collect_*.py         aggregate run outputs into CSV
@@ -63,7 +73,23 @@ python src/compare_restorers.py src/configs/medsiglip_after/<cfg>.yaml --seeds 4
 
 # 4. study-level paired bootstrap with Holm correction
 python src/analysis/bootstrap_study.py --pred_dir preds_mlp --B 2000 --out_dir results
+
+# 5. image-domain comparison (MedSigLIP; 6, 23 and 90 views), run from src/
+cd src
+python img_restore/make_pairs.py --views 6 23 90 --out_dir <pairs_dir>
+python img_restore/train_unet.py --loss pixel --views 6 --seed 42 --pairs_dir <pairs_dir>
+python img_restore/tv_tune.py --views 6 23 90 --n 1000 --pairs_dir <pairs_dir>
+python img_restore/extract_unet_features.py configs/medsiglip_after/extract_medsiglip_after_nv6.yaml \
+    --unet_ckpt img_restore/runs/unet_pixel_nv6_s42/best.pt --output_dir <feat_dir>
+python img_restore/make_unet_preds.py configs/medsiglip_after/train_medsiglip_after_nv6.yaml \
+    --feat_dir <feat_dir> --name unet_pixel --seed 42
+python img_restore/fair_compare/train_g_matched.py configs/medsiglip_after/train_medsiglip_after_nv6.yaml \
+    --seeds 42 --save_weights --pairs_dir <pairs_dir>
+python img_restore/fair_compare/paired_bootstrap.py --views 6 23 90 --B 2000
 ```
+
+Step 5 is described in full, with the checks to run before each stage, in
+`src/img_restore/README.md` and `src/img_restore/fair_compare/README.md`.
 
 ## Paper to code
 
@@ -73,15 +99,21 @@ python src/analysis/bootstrap_study.py --pred_dir preds_mlp --B 2000 --out_dir r
 | Table 2 — AUROC, 5 encoders x 6 views | `collect_test_results.py` -> `analysis/bootstrap_study.py` | `results/table2_summary.csv` |
 | Table 3 — per-label, MedSigLIP 6 views | `analysis/bootstrap_study.py` | `results/table3_tableS1_perlabel.csv` |
 | Table 4 — restorer comparison | `compare_restorers.py`, `collect_restorers.py` | `results/table4_restorers.csv` |
-| Table 5 — study-level AUROC | `analysis/bootstrap_study.py` | `results/table5_study_auroc.csv` |
-| Table 6 — refit-probe baseline | `src/experiments/probe_variants/` | `results/table6_probe_matrix.csv` |
+| Table 5 — refit-probe baseline | `src/experiments/probe_variants/` | `results/table5_probe_matrix.csv` |
+| Table 6 — study-level AUROC | `analysis/study_level_eval.py` | `results/table6_study_auroc.csv` |
+| Table 7 — image-domain vs embedding-space restoration | `img_restore/`, `img_restore/fair_compare/paired_bootstrap.py` | — (not in this repository yet) |
+| Table 8 — image fidelity and gap recovery | `img_restore/show_restored.py`, `img_restore/fair_compare/` | — (not in this repository yet) |
 | Table S1 — per-label, all encoders | same as Table 3 | `results/table3_tableS1_perlabel.csv` |
-| Table S2 — operating points | `analysis/` | `results/tableS2_sens_at_spec.csv` |
+| Table S2 — operating points | `analysis/study_level_eval.py` | `results/tableS2_tableS3_sens_at_spec.csv` |
+| Table S3 — detected studies and sensitivity CIs | same as Table S2 | `results/tableS2_tableS3_sens_at_spec.csv` |
 | Fig. 1 — pipeline | `analysis/` | — |
 | Fig. 2 — FBP at each view count | `analysis/fig_window_channels.py` | — |
 | Fig. 3 — AUROC vs views | `analysis/` | `results/table2_summary.csv` |
 | Fig. 4 — t-SNE, cosine | `analysis/fig_tsne_mlp.py` | — |
-| Fig. S1 — PSNR/SSIM vs views | `analysis/` | — |
+| Fig. S1 — PSNR/SSIM vs views | `analysis/fig_views_psnr.py` | — |
+| Fig. S2 — U-Net training curves | `img_restore/train_unet.py` | `src/img_restore/curves/` |
+| Fig. S3 — restored-image examples | `img_restore/fair_compare/fig_examples.py` | — |
+| Inference and training cost (Section 3.7) | `img_restore/fair_compare/cost_measure.py` | `src/img_restore/fair_compare/cost_nv6.json` |
 
 ## Protocol, in brief
 
@@ -95,6 +127,9 @@ python src/analysis/bootstrap_study.py --pred_dir preds_mlp --B 2000 --out_dir r
 - Inference: paired study-level bootstrap, 3,262 test studies, 2,000 resamples,
   Holm correction across 180 label-level comparisons.
 - Seeds 42, 43, 44 for the network restorers.
+- Image-domain comparison: post-processing U-Net (pixel loss at 6, 23 and 90
+  views; embedding loss at 6 views) and TV post-processing, trained on 3,000
+  studies; the matched-data restorer gm is trained on the same studies.
 
 ## Licence
 

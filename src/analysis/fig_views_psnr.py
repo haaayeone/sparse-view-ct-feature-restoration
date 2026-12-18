@@ -30,8 +30,6 @@ Usage (server):
   python analysis/fig_views_psnr.py --master_csv /data0/hayeon/master_df.csv \
       --split test --n 2000 --views 6,12,23,45,90,180,360,720 --example_id ID_d69a63518 \
       --workers 16 --out_dir plots/paper_figs
-  결과 가져오기 (로컬 PowerShell):
-  scp neumous-lab@100.73.97.101:/home/neumous-lab/hayeon/ich_cf_clean/plots/paper_figs/fig2_views_grid.* "C:\\Users\\user\\Desktop\\MIGT\\01. sparse ct project\\논문작성\\figures\\paper_figs" 
   # 특정 슬라이스를 예시로 쓰고 출혈 부위를 확대하려면:
   #   --example_id ID_xxxxxxxxx --zoom 120,60,64      (x, y, size on the 256 grid)
 """

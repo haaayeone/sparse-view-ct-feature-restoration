@@ -29,8 +29,6 @@ Usage (서버):
   cd ~/hayeon/ich_cf_clean
   python exp_probe/train_probe_variants.py --views 6 --B 2000
   python exp_probe/train_probe_variants.py --views 6 23 90 --B 2000
-결과 가져오기 (로컬 PowerShell):
-  scp neumous-lab@100.73.97.101:/home/neumous-lab/hayeon/ich_cf_clean/results_probe_*.csv "C:\\Users\\user\\Desktop\\MIGT\\01. sparse ct project\\result"
 """
 import argparse
 import json

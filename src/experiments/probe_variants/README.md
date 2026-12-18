@@ -48,12 +48,6 @@ python exp_probe/train_probe_variants.py --views 6 23 90 --B 2000
 
 - 끊기면 같은 명령으로 이어서 실행된다 (결과와 학습한 프로브가 있으면 건너뜀).
 
-결과 가져오기 (로컬 PowerShell):
-
-```bash
-scp neumous-lab@100.73.97.101:/home/neumous-lab/hayeon/ich_cf_clean/results_probe_*.csv "C:\Users\user\Desktop\MIGT\01. sparse ct project\result"
-```
-
 ## 출력
 
 | 파일 | 내용 |

@@ -34,8 +34,6 @@ Usage (서버):
       --views 45,90 --workers 16 --out_dir plots/paper_figs/artifact_factors_auto
   # 고른 슬라이스로 Fig. 2 다시 그리기:
   #   python analysis/fig_views_psnr.py --master_csv /data0/hayeon/master_df.csv --example_id <slice_id> ...
-결과 가져오기 (로컬 PowerShell; 자동 선택은 폴더 이름만 artifact_factors_auto):
-  scp -r neumous-lab@100.73.97.101:/home/neumous-lab/hayeon/ich_cf_clean/plots/paper_figs/artifact_factors "C:\\Users\\user\\Desktop\\MIGT\\01. sparse ct project\\논문작성\\figures\\paper_figs"
 """
 import argparse
 import sys

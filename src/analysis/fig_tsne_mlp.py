@@ -21,8 +21,6 @@ Usage (서버):
   python analysis/fig_tsne_mlp.py --encoder medsiglip_after --views 45 12 6
 가중치가 없다고 나오면 (같은 seed·레시피로 MLP만 다시 학습, 결과는 compare_tsne/에만 씀):
   python compare_restorers.py configs/medsiglip_after/train_medsiglip_after_nv6.yaml --seeds 42 --methods mlp --save_weights --out_dir compare_tsne
-결과 가져오기 (로컬 PowerShell):
-  scp -r neumous-lab@100.73.97.101:/home/neumous-lab/hayeon/ich_cf_clean/plots/tsne_mlp "C:\\Users\\user\\Desktop\\MIGT\\01. sparse ct project\\result\\"
 """
 import argparse
 import csv

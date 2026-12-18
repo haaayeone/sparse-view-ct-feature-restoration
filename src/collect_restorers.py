@@ -18,8 +18,6 @@ Usage (서버):
   python collect_restorers.py
   python collect_restorers.py --B 2000
   python collect_restorers.py --B 2000 --ref diffusion_vl
-결과 가져오기 (로컬 PowerShell, 한 줄씩):
-  scp neumous-lab@100.73.97.101:/home/neumous-lab/hayeon/ich_cf_clean/results_restorers_*.csv "C:\\Users\\user\\Desktop\\MIGT\\01. sparse ct project\\result"
 """
 import argparse
 import csv

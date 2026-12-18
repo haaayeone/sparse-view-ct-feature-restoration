@@ -18,9 +18,6 @@ Usage (서버):
   python analysis/make_mlp_preds.py
   python analysis/study_level_eval.py --pred_dir preds_mlp --B 2000 --out_dir .
   다른 방법·seed로:  python analysis/make_mlp_preds.py --method diffusion --seed 42 --out_dir preds_diffusion
-결과 가져오기 (로컬 PowerShell, 한 줄씩):
-  scp neumous-lab@100.73.97.101:/home/neumous-lab/hayeon/ich_cf_clean/study_auroc_*.csv "C:\\Users\\user\\Desktop\\MIGT\\01. sparse ct project\\result"
-  scp neumous-lab@100.73.97.101:/home/neumous-lab/hayeon/ich_cf_clean/sens_at_spec.csv "C:\\Users\\user\\Desktop\\MIGT\\01. sparse ct project\\result"
 """
 import argparse
 import glob

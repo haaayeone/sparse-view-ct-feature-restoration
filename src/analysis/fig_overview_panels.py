@@ -22,11 +22,9 @@ fig_overview_panels.py — Overview 그림 (a) 패널용 중간 영상 추출 (�
 Usage (서버):
   cd ~/hayeon/ich_cf_clean
   python analysis/fig_overview_panels.py --master_csv /data0/hayeon/master_df.csv --views 45 \
-      --out_dir /home/neumous-lab/hayeon/ich_cf_clean/plots/paper_figs/overview
+      --out_dir plots/paper_figs/overview
   # Fig. 2 와 같은 슬라이스를 쓰려면:  --slice_id ID_xxxxxxxxx
   # 여러 view 수 비교:  for v in 23 45 90; do python analysis/fig_overview_panels.py --master_csv /data0/hayeon/master_df.csv --slice_id ID_d69a63518 --views $v --out_dir plots/paper_figs/overview; done
-결과 가져오기 (로컬 PowerShell):
-  scp -r neumous-lab@100.73.97.101:/home/neumous-lab/hayeon/ich_cf_clean/plots/paper_figs/overview "C:\\Users\\user\\Desktop\\MIGT\\01. sparse ct project\\논문작성\\figures\\paper_figs"
 """
 import argparse
 import sys

@@ -35,10 +35,8 @@ Usage (서버):
   python analysis/ref360_check.py eval --train_config configs/medsiglip_after/train_medsiglip_after_nv90.yaml \
       --dense_dir /data0/hayeon/features/medsiglip_after/feature_nv360 \
       --compare nv90=/data0/hayeon/features_v2/medsiglip_after/feature_nv90 \
-      --out /home/neumous-lab/hayeon/ich_cf_clean/plots/paper_figs/ref360_check.csv
+      --out plots/paper_figs/ref360_check.csv
 
-결과를 로컬로 가져오기 (로컬 PowerShell):
-  scp neumous-lab@100.73.97.101:/home/neumous-lab/hayeon/ich_cf_clean/plots/paper_figs/ref360_check.csv "C:\\Users\\user\\Desktop\\MIGT\\01. sparse ct project\\논문작성\\figures\\paper_figs"
 """
 
 import argparse

@@ -28,9 +28,6 @@ Usage (서버):
   python analysis/dump_preds.py --all --split val
   python analysis/study_level_eval.py --pred_dir preds --B 2000 --out_dir .
   python analysis/study_level_eval.py --pred_dir preds --B 200 --encoders medsiglip_after_r360 --views 6    # 빠른 확인
-결과 가져오기 (로컬 PowerShell, 한 줄씩):
-  scp neumous-lab@100.73.97.101:/home/neumous-lab/hayeon/ich_cf_clean/study_auroc_*.csv "C:\\Users\\user\\Desktop\\MIGT\\01. sparse ct project\\result"
-  scp neumous-lab@100.73.97.101:/home/neumous-lab/hayeon/ich_cf_clean/sens_at_spec.csv "C:\\Users\\user\\Desktop\\MIGT\\01. sparse ct project\\result"
 """
 import argparse
 import csv

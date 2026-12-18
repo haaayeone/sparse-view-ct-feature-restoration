@@ -15,8 +15,6 @@ Usage (서버):
   python collect_test_results.py
   python collect_test_results.py --log_dir logs --out_dir .
 
-로컬로 가져오기 (로컬 PowerShell):
-  scp neumous-lab@100.73.97.101:/home/neumous-lab/hayeon/ich_cf_clean/results_test_*.csv "C:\\Users\\user\\Desktop\\MIGT\\01. sparse ct project\\논문작성\\figures\\paper_figs"
 """
 import argparse
 import csv

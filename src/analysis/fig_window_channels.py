@@ -18,8 +18,6 @@ Usage (서버):
   python analysis/fig_window_channels.py --master_csv /data0/hayeon/master_df.csv --slice_id ID_d69a63518 \
       --views 360,180,90,45,23,12,6 --out_dir plots/paper_figs/window_channels
   # 몇 개만:  --views 360,45,6
-결과 가져오기 (로컬 PowerShell):
-  scp -r neumous-lab@100.73.97.101:/home/neumous-lab/hayeon/ich_cf_clean/plots/paper_figs/window_channels "C:\\Users\\user\\Desktop\\MIGT\\01. sparse ct project\\논문작성\\figures\\paper_figs"
 """
 import argparse
 import sys
