@@ -39,7 +39,7 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent          # 저장소 루트 (ich_cf_clean/)
+ROOT = Path(__file__).resolve().parents[2]             # 코드 루트 (저장소의 src/)
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "analysis"))
 os.chdir(ROOT)

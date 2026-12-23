@@ -13,17 +13,20 @@ Usage (서버):
   cd ~/hayeon/ich_cf_clean
   # 0) 일치 확인: U-Net 없이 200장 → 기존 feature_nv6 와 비교 (최대 차이 출력)
   python img_restore/extract_unet_features.py configs/medsiglip_after/extract_medsiglip_after_nv6.yaml \
-      --unet_ckpt none --limit 200 --output_dir /data0/hayeon/features_img/_check_nv6 \
-      --compare_dir /data0/hayeon/features_v2/medsiglip_after/feature_nv6
+      --unet_ckpt none --limit 200 --output_dir <feat_dir>/_check_nv6 \
+      --compare_dir <features_dir>/medsiglip_after/feature_nv6
   # 1) 복원 임베딩 추출 (test)
   python img_restore/extract_unet_features.py configs/medsiglip_after/extract_medsiglip_after_nv6.yaml \
       --unet_ckpt img_restore/runs/unet_pixel_nv6_s42/best.pt \
-      --output_dir /data0/hayeon/features_img/unet_pixel_s42/medsiglip_after/feature_nv6
+      --output_dir <feat_dir>/unet_pixel_s42/medsiglip_after/feature_nv6
   하이브리드(U-Net → g)까지 하려면 --splits train val test (오래 걸림).
+  # 1-b) 각도 오프셋 시험 (2026-12-20): U-Net 없이, 시작 각도를 15° 옮긴 sparse-view 임베딩 (test)
+  python img_restore/extract_unet_features.py configs/medsiglip_after/extract_medsiglip_after_nv6.yaml \
+      --unet_ckpt none --angle_offset 15 --output_dir <feat_dir>/offset15/medsiglip_after/feature_nv6
   # 2) TV 후처리 기준선 (U-Net 대신 Chambolle TV; 가중치는 tv_tune.py 가 고른 것)
   python img_restore/extract_unet_features.py configs/medsiglip_after/extract_medsiglip_after_nv6.yaml \
       --unet_ckpt none --tv_weights img_restore/tv/tv_weights.json \
-      --output_dir /data0/hayeon/features_img/tv/medsiglip_after/feature_nv6
+      --output_dir <feat_dir>/tv/medsiglip_after/feature_nv6
 """
 import argparse
 import os
@@ -43,8 +46,21 @@ from extraction_3ch.windowing import parse_windows, window_to_pil         # noqa
 from extraction_3ch.run_extract_encoder_mp import build_extractor         # noqa: E402
 
 
+def reconstruct_offset(image_2d, radon_size, n_views, offset_deg):
+    """(2026-12-20 추가) 각도 오프셋 시험용. reconstruct_hu_proxy 의 sparse 경로(n_views ≤ 180)와 같은 절차에서
+    고르는 view만 offset_deg(정수, 1° 격자)만큼 옮긴다. 예: 6 view, 15° → 15, 45, 75, 105, 135, 165°.
+    옮긴 각도도 1° 격자 위에 있으므로 기준(360 view, 0.5° 격자) 사이노그램의 부분집합이다. offset 0이면 원래와 같다."""
+    from skimage.transform import radon, iradon, resize as sk_resize
+    from extraction.sparse_ct import ANGLES_FULL, N_ANGLES_FULL, sparse_view_indices
+    small = sk_resize(image_2d, (radon_size, radon_size), anti_aliasing=True).astype(np.float32)
+    sino_full = radon(small, theta=ANGLES_FULL, circle=True)
+    idx = np.sort((sparse_view_indices(n_views) + int(offset_deg)) % N_ANGLES_FULL)
+    recon = iradon(sino_full[:, idx], theta=ANGLES_FULL[idx], circle=True, filter_name="ramp")
+    return np.clip(recon, 0.0, None).astype(np.float32)
+
+
 def _recon(task):
-    sid, sp, fp, nv, rs, tvw = task
+    sid, sp, fp, nv, rs, tvw, off = task
     try:
         import pydicom
         from extraction.sparse_ct import preprocess_dicom
@@ -53,7 +69,8 @@ def _recon(task):
             pydicom.config.settings.reading_validation_mode = pydicom.config.IGNORE
         except Exception:
             pass
-        rec = reconstruct_hu_proxy(preprocess_dicom(pydicom.dcmread(fp)), radon_size=rs, n_views=nv)
+        img = preprocess_dicom(pydicom.dcmread(fp))
+        rec = reconstruct_offset(img, rs, nv, off) if off else reconstruct_hu_proxy(img, radon_size=rs, n_views=nv)
         if tvw:
             from tv_tune import tv
             rec = tv(rec, tvw)
@@ -68,6 +85,8 @@ def main():
     ap.add_argument("--unet_ckpt", required=True, help="train_unet.py 의 best.pt, 또는 none")
     ap.add_argument("--output_dir", required=True)
     ap.add_argument("--tv_weights", default=None, help="tv_tune.py 의 tv_weights.json. 주면 재구성 뒤 TV 후처리를 적용 (--unet_ckpt none 과 함께)")
+    ap.add_argument("--angle_offset", type=int, default=0,
+                    help="sparse view의 시작 각도를 이만큼(도, 정수) 옮겨 재구성. 0이면 원고와 같은 각도 (기존 동작 그대로)")
     ap.add_argument("--splits", nargs="+", default=["test"])
     ap.add_argument("--batch_size", type=int, default=64)
     ap.add_argument("--num_workers", type=int, default=max(1, (os.cpu_count() or 8) - 4))
@@ -78,6 +97,11 @@ def main():
     device = torch.device("cuda")
     nv, rs = getattr(opt, "n_views", None), getattr(opt, "radon_size", 256)
     windows = parse_windows(getattr(opt, "windows", None))
+    if a.angle_offset:
+        assert nv is not None and nv <= 180, "--angle_offset 은 sparse 조건(n_views ≤ 180)에서만 쓴다"
+        from extraction.sparse_ct import sparse_view_indices
+        print(f"각도 오프셋 {a.angle_offset}°: view 각도 {sorted(((sparse_view_indices(nv) + a.angle_offset) % 180).tolist())[:8]}"
+              + (" …" if nv > 8 else "") + f"  (원래 {sparse_view_indices(nv).tolist()[:8]}" + (" …)" if nv > 8 else ")"))
     out = Path(a.output_dir)
     for sp in a.splits:
         (out / sp).mkdir(parents=True, exist_ok=True)
@@ -105,7 +129,7 @@ def main():
     if a.limit:
         todo = todo.head(a.limit)
     print(f"대상 {len(todo):,}장 (완료 {len(done):,})  encoder={opt.encoder}  n_views={nv}  → {out}")
-    tasks = iter([(r.slice_id, r.split, r.filepath, nv, rs, tvw) for r in todo.itertuples()])
+    tasks = iter([(r.slice_id, r.split, r.filepath, nv, rs, tvw, a.angle_offset) for r in todo.itertuples()])
 
     meta, recs, failed, n_done = [], [], [], 0
 

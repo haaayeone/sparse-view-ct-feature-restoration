@@ -55,3 +55,36 @@ python exp_probe/train_probe_variants.py --views 6 23 90 --B 2000
 | `results_probe_matrix.csv` | view × 프로브(학습 표현) 행, test 표현 열: 평균 AUROC |
 | `results_probe_bootstrap.csv` | 주요 조건의 AUROC 95% CI, Δ = AUROC(Pf_on_r_mlp) − AUROC(조건), Holm |
 | `compare_probe/` | 조건별 json·예측(npz)·학습한 프로브·로그 |
+
+## 대조군 probe (train_probe_controls.py) — Table 5, Table S4
+
+"복원 없이, 희소 뷰 임베딩에 라벨로 직접 학습하면?"에 답하는 실험이다 (MedSigLIP, 6·23·45·90 view).
+위 실험의 결과(`compare_probe/`)와 원고 프로브·복원기는 읽기만 하고, 새 결과는 `compare_probe_controls/` 에 쓴다.
+
+| 조건 | 뜻 |
+|---|---|
+| Pf_on_r_mlp | 원고의 방법 (기준): E_f 프로브 + MLP 복원 |
+| Pu_on_u | 원고와 같은 레시피로 E_u 에 재학습한 선형 probe |
+| PuStd_on_u | 조정한 선형 probe: 표준화 + L2 정규화 로지스틱 회귀 (L-BFGS), λ 는 val AUROC 로 선택 |
+| Pfu_on_u, Pfu_on_f | E_f 와 E_u 를 합쳐 학습한 선형 probe |
+| MLPu_on_u | MLP probe: 복원기 g 와 같은 몸통 + 선형 출력, E_u → 라벨 |
+| PfStd_on_f / u / r_mlp | 같은 방법으로 조정한 E_f probe |
+
+선택(λ, weight decay, 에폭)은 전부 val 에서만 하고 test 는 평가에만 쓴다.
+
+```bash
+cd src
+python experiments/probe_variants/train_probe_controls.py --smoke                        # 약 1분 동작 확인 (가짜 데이터, 파일·GPU 불필요)
+python experiments/probe_variants/train_probe_controls.py --views 6 --B 2000             # MedSigLIP 6 view 먼저
+python experiments/probe_variants/train_probe_controls.py --views 6 23 45 90 --B 2000    # Table 5, Table S4 의 view
+```
+
+- 필요한 것은 위 실험과 같다: `weights/linprobe_{tag}_none.best.pt`, `compare/weights/{tag}__mlp__s42.pt`.
+- `compare_probe/weights/` 에 P_u 가 이미 있으면 그대로 쓴다 (위 실험과 같은 probe).
+- 끊기면 같은 명령으로 이어서 실행된다. `--smoke` 의 출력은 `compare_probe_controls_smoke/` 에 쓰이고 지워도 된다.
+
+| 파일 | 내용 |
+|---|---|
+| `results_probe_controls_matrix.csv` | 인코더 × view 행, 조건 열: 평균 AUROC → `results/table5_tableS4_probe_controls_matrix.csv` |
+| `results_probe_controls_bootstrap.csv` | AUROC 95% CI, Δ = AUROC(기준) − AUROC(조건), Holm → `results/table5_tableS4_probe_controls_bootstrap.csv` |
+| `compare_probe_controls/` | 조건별 json·예측(npz)·학습한 probe·로그 |

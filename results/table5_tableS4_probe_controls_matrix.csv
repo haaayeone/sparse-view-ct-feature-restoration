@@ -1,0 +1,5 @@
+tag,encoder,view,Pf_on_f,Pf_on_u,Pf_on_r_mlp,Pu_on_u,PuStd_on_u,Pfu_on_u,Pfu_on_f,MLPu_on_u,PfStd_on_f,PfStd_on_u,PfStd_on_r_mlp,PuStd_lambda,MLPu_wd,MLPu_best_epoch,MLPu_params,g_params
+medsiglip_after_r360_nv6,medsiglip_after_r360,6,0.911,0.5812,0.8458,0.8241,0.829,0.8147,0.9111,0.8395,0.9161,0.6024,0.8337,1e-05,0.0001,2,14052358,15227008
+medsiglip_after_r360_nv23,medsiglip_after_r360,23,0.911,0.6577,0.8558,0.843,0.8471,0.8376,0.9093,0.8551,0.9161,0.6819,0.8484,1e-05,0.01,2,14052358,15227008
+medsiglip_after_r360_nv45,medsiglip_after_r360,45,0.911,0.7383,0.8739,0.861,0.8661,0.859,0.9112,0.8748,0.9161,0.7434,0.8685,1e-05,0.01,2,14052358,15227008
+medsiglip_after_r360_nv90,medsiglip_after_r360,90,0.911,0.8568,0.898,0.8896,0.895,0.8933,0.9125,0.8991,0.9161,0.8502,0.8987,1e-05,0.01,2,14052358,15227008

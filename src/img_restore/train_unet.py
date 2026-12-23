@@ -4,6 +4,12 @@ train_unet.py — 이미지 도메인 복원기(U-Net) 학습. 손실만 바꿔 
   --loss pixel    : MSE(U(x_sparse), x_ref)                      픽셀 손실 (Thalhammer et al. 2024 방식)
   --loss feature  : MSE(f(U(x_sparse)), E_f)                     frozen 인코더 f를 통과시킨 임베딩 손실
                     E_f = 저장된 기준(360 view) 임베딩. 프로브가 보는 것과 같은 표적이다.
+  --loss window   : MSE(W(U(x_sparse)), W(x_ref)) + λ·픽셀 MSE    (2026-12-20 추가) W = 인코더 입력과 같은 3개 윈도우
+                    (brain 40/80, subdural 80/200, bone 600/2800)를 적용한 [0,1] 영상. 표적은 여전히 기준 "영상"이고
+                    인코더는 쓰지 않는다. 픽셀 손실은 전체 HU 범위에서 계산해 brain 윈도우가 범위의 2.6%뿐이라는
+                    지적(검토의견 Major 4)에 답하는 비교군. λ(--lambda_pixel) 기본 1: 윈도우 밖으로 나간 화소에도
+                    기울기가 흐르게 하는 보조 항이고, 윈도우 항이 훨씬 커서 학습은 윈도우 항이 주도한다.
+                    체크포인트는 val 윈도우 MSE(EMA) 최소. curves.json 의 val_emb 칸에 윈도우 MSE가 들어간다.
 같은 U-Net·같은 데이터·같은 레시피에서 손실만 다르므로, "이미지에서 고치느냐 임베딩에서 고치느냐"와
 "픽셀을 맞추느냐 표현을 맞추느냐"를 분리해 볼 수 있다 (g = 임베딩 도메인 + 임베딩 손실).
 
@@ -35,6 +41,7 @@ Usage (서버):
   python img_restore/train_unet.py --loss pixel --views 6 --seed 42
   python img_restore/train_unet.py --loss feature --views 6 --seed 42 --bs 16 \
       --extract_config configs/medsiglip_after/extract_medsiglip_after_ref360.yaml
+  python img_restore/train_unet.py --loss window --views 6 --seed 42 --epochs 30      # 윈도우 손실 (run: unet_window_nv6_s42_lp1)
   끊기면 같은 명령으로 이어서 실행된다 (last.pt).
 """
 import argparse
@@ -100,11 +107,15 @@ class PairDataset(Dataset):
 
 
 def loss_terms(unet, enc, x, y, ef, a):
-    """반환: (학습 손실, 픽셀 MSE, 임베딩 MSE 또는 None)"""
+    """반환: (학습 손실, 픽셀 MSE, 임베딩 MSE(feature) · 윈도우 MSE(window) · None(pixel))"""
     out = unet(x)
     pix = F.mse_loss(out.float(), y)
     if a.loss == "pixel":
         return pix, pix.detach(), None
+    if a.loss == "window":                                   # 인코더가 보는 3-윈도우 영상에서의 MSE (양자화 없이)
+        from diff_encoder import window_stack
+        win = F.mse_loss(window_stack(out.float(), None, quantize=False), window_stack(y, None, quantize=False))
+        return win + a.lambda_pixel * pix, pix.detach(), win.detach()
     emb = F.mse_loss(enc(out), ef)
     return emb + a.lambda_pixel * pix, pix.detach(), emb.detach()
 
@@ -122,7 +133,7 @@ def validate(unet, enc, loader, a, device):
         if emb is not None:
             s_emb += emb.item() * b
     unet.train()
-    return s_pix / n, (s_emb / n if a.loss == "feature" else None)
+    return s_pix / n, (s_emb / n if a.loss in ("feature", "window") else None)
 
 
 @torch.no_grad()
@@ -143,12 +154,13 @@ def check_encoder(enc, ds, n, device, amp):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--pairs_dir", default="/data0/hayeon/img_pairs")
+    ap.add_argument("--pairs_dir", default="img_pairs", help="make_pairs.py 의 --out_dir (영상 쌍 폴더)")
     ap.add_argument("--views", type=int, required=True)
-    ap.add_argument("--loss", choices=["pixel", "feature"], required=True)
+    ap.add_argument("--loss", choices=["pixel", "feature", "window"], required=True)
     ap.add_argument("--extract_config", default=None,
                     help="feature 손실: 기준 추출 yaml (configs/<enc>/extract_*_ref360.yaml). encoder·model_id·windows·output_dir(E_f)를 읽음")
-    ap.add_argument("--lambda_pixel", type=float, default=0.0, help="feature 손실에 더할 픽셀 MSE 가중치 (기본 0 = 순수 임베딩 손실)")
+    ap.add_argument("--lambda_pixel", type=float, default=None,
+                    help="feature·window 손실에 더할 픽셀 MSE 가중치 (기본: feature 0 = 순수 임베딩 손실, window 1)")
     ap.add_argument("--init_ckpt", default=None,
                     help="이 가중치(예: 픽셀 손실 U-Net의 best.pt)에서 시작. feature 손실만으로 무작위 초기화부터 학습하면 "
                          "출력이 윈도우 밖으로 나가 기울기가 0이 되는 문제가 있어 추가 (2026-12-15)")
@@ -167,6 +179,8 @@ def main():
     ap.add_argument("--check_encoder", type=int, default=0, help="N장으로 미분 경로와 저장된 E_f를 비교하고 끝냄")
     a = ap.parse_args()
     a.amp = not a.no_amp
+    if a.lambda_pixel is None:
+        a.lambda_pixel = 1.0 if a.loss == "window" else 0.0
     orig = a.recipe == "original"
     if orig and a.loss != "pixel":
         raise SystemExit("--recipe original 은 pixel 손실 전용")
@@ -191,7 +205,7 @@ def main():
     run = f"unet_{a.loss}" + ("orig" if orig else "") + (f"_{enc_name}" if enc_name else "") + f"_nv{a.views}_s{a.seed}"
     if a.init_ckpt:                                           # 초기화·픽셀 항이 다른 실험은 다른 폴더로 (이전 실행의 last.pt를 이어 받지 않게)
         run += "_init"
-    if a.loss == "feature" and a.lambda_pixel > 0:
+    if a.loss in ("feature", "window") and a.lambda_pixel > 0:
         run += f"_lp{a.lambda_pixel:g}"
     out = Path(a.out_dir) / run
     out.mkdir(parents=True, exist_ok=True)
@@ -263,7 +277,8 @@ def main():
         json.dump(curves, open(out / "curves.json", "w"))
         psnr = 10 * np.log10(1.0 / max(v_pix, 1e-12))
         logger.info(f"  ep {ep:3d}/{a.epochs}  train={curves['train'][-1]:.6f}  val_pixel(EMA)={v_pix:.6f} (PSNR {psnr:.2f} dB, proxy 전 범위)"
-                    + (f"  val_emb(EMA)={v_emb:.6f}" if v_emb is not None else "") + f"  {flag}  ({time.time() - t0:.0f}s)")
+                    + (f"  val_{'win' if a.loss == 'window' else 'emb'}(EMA)={v_emb:.6f}" if v_emb is not None else "")
+                    + f"  {flag}  ({time.time() - t0:.0f}s)")
     logger.info(f"==== done {run}  best {key}={best[0]:.6f} @ epoch {best[1]}  ({(time.time() - t0) / 3600:.2f} h, 이번 실행분)")
 
 
